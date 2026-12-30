@@ -75,7 +75,6 @@ jobs:
           filesystem watching, FFF and interactive TUI support are not yet enabled.
           EOF
           zip -qr opencode-termux-arm32.zip termux-arm32-package
-          mv opencode-termux-arm32.zip opencode-termux-arm32.zip
 
       - name: Upload test bundle
         uses: actions/upload-artifact@v4
