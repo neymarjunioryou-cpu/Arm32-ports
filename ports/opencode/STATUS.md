@@ -83,3 +83,10 @@ Next milestone: create a Termux-specific Node 24 development/test path that bypa
 - This is an experimental headless/CLI smoke-test path. It does not implement Android PTY, interactive TUI, native FFI, or a native filesystem watcher.
 - CI run triggered by commit `d7a1a338598031e8841331b5fe5b78687f34d710`; run ID `52745322777`. Build status must be checked before distributing an artifact.
 - Do not call this a working port until the workflow succeeds and the artifact passes `node ./opencode.mjs --help` on the actual Termux device.
+
+
+## Latest native Termux bundle CI attempt
+
+- First run: `52745322777` failed during app-archive creation because the Rune desktop web bundle was not built. Dependency installation and the guarded Android ARM32 overlay both completed.
+- Upstream `packages/cli/script/build-node.ts` supports `--skip-web-ui`, which creates an empty app archive for headless builds. The workflow now passes this flag (porting-repo commit `c7a4d0b509d332024d82b3285add40156e817006`).
+- Retry run: `52745858123`; status was in progress at last check. No artifact or Termux runtime success has been confirmed yet.
