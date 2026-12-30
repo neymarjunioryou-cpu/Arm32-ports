@@ -1,4 +1,4 @@
-name: OpenCode Termux ARM32 bundle
+name: OpenCode Termux ARM32 CLI bundle
 
 on:
   workflow_dispatch:
@@ -28,7 +28,7 @@ jobs:
           ref: dev
           path: opencode
 
-      - name: Set up Node.js for overlay
+      - name: Set up Node.js for overlay and smoke tests
         uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -51,31 +51,77 @@ jobs:
           OPENCODE_TARGET: android-arm
         run: bun run --cwd packages/cli build:node --bundle-only --skip-install --skip-web-ui
 
-      - name: Assemble Termux test package
+      - name: Assemble Termux CLI package
         working-directory: opencode/packages/cli
         run: |
           mkdir -p termux-arm32-package
           cp dist-node/opencode.mjs termux-arm32-package/opencode.mjs
           cp -R dist-node/assets termux-arm32-package/assets
-          cat > termux-arm32-package/run-opencode <<'EOF'
+          cat > termux-arm32-package/opencode <<'EOF'
           #!/data/data/com.termux/files/usr/bin/sh
-          cd "$(dirname "$0")"
-          exec node ./opencode.mjs "$@"
+          ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+          if [ "$#" -eq 0 ]; then
+            echo "OpenCode TUI is not available in this ARM32 Android build."
+            echo "Use: opencode --help"
+            echo "     opencode models"
+            echo "     opencode run --model PROVIDER/MODEL 'your prompt'"
+            echo "     opencode serve --hostname 127.0.0.1 --port 4096"
+            exit 2
+          fi
+          exec node "$ROOT/opencode.mjs" "$@"
           EOF
-          chmod +x termux-arm32-package/run-opencode
+          cp termux-arm32-package/opencode termux-arm32-package/run-opencode
+          chmod +x termux-arm32-package/opencode termux-arm32-package/run-opencode
           cat > termux-arm32-package/README.txt <<'EOF'
-          OpenCode experimental native Termux ARM32 bundle
+          OpenCode experimental native Termux ARM32 CLI bundle
 
-          Extract the downloaded GitHub Actions artifact once:
+          This build targets Android ARM32/Bionic and supports the command-line
+          interface and headless server. The interactive OpenTUI renderer, PTY,
+          native filesystem watcher and FFF integrations are not included.
+
+          Install in native Termux:
             unzip opencode-termux-arm32.zip -d "$HOME/opencode-termux-arm32"
-            cd "$HOME/opencode-termux-arm32"
-            node ./opencode.mjs --help
+            mkdir -p "$HOME/.local/bin"
+            cp "$HOME/opencode-termux-arm32/opencode" "$HOME/.local/bin/opencode"
+            chmod +x "$HOME/.local/bin/opencode"
+            export PATH="$HOME/.local/bin:$PATH"
 
-          Run in native Termux, not Debian/proot.
+          Test:
+            opencode --version
+            opencode --help
+            opencode models
+            opencode run --model openrouter/openrouter/free "Reply with exactly: ARM32 CLI WORKING"
 
-          This is an experimental headless/CLI smoke-test build. PTY, native
-          filesystem watching, FFF and interactive TUI support are not yet enabled.
+          Run a local API server:
+            opencode serve --hostname 127.0.0.1 --port 4096
+
+          Do not use the no-argument command; it reports that the TUI is not
+          available instead of crashing. Run in native Termux, not proot.
           EOF
+
+      - name: Smoke-test bundled CLI
+        working-directory: opencode/packages/cli/termux-arm32-package
+        env:
+          OPENCODE_SERVER_PASSWORD: ci-smoke-password
+          OPENCODE_SERVER_USERNAME: opencode
+        run: |
+          set -euo pipefail
+          node ./opencode.mjs --version
+          node ./opencode.mjs --help >/tmp/opencode-help.txt
+          grep -q "run" /tmp/opencode-help.txt
+          node ./opencode.mjs models >/tmp/opencode-models.txt
+          grep -q "openrouter" /tmp/opencode-models.txt
+          node ./opencode.mjs serve --hostname 127.0.0.1 --port 4196 >/tmp/opencode-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS -u "opencode:ci-smoke-password" http://127.0.0.1:4196/api/info >/tmp/opencode-info.json; then
+              break
+            fi
+            sleep 1
+          done
+          test -s /tmp/opencode-info.json
+          grep -q '"version"' /tmp/opencode-info.json
 
       - name: Upload test bundle
         uses: actions/upload-artifact@v4
