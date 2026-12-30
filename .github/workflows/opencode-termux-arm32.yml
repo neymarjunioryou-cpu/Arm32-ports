@@ -1,0 +1,86 @@
+name: OpenCode Termux ARM32 bundle
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - opencode/arm32-node-port
+    paths:
+      - "ports/opencode/arm32/termux-overlay.mjs"
+      - ".github/workflows/opencode-termux-arm32.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout porting repository
+        uses: actions/checkout@v4
+        with:
+          path: Arm32-ports
+
+      - name: Checkout OpenCode upstream
+        uses: actions/checkout@v4
+        with:
+          repository: anomalyco/opencode
+          ref: dev
+          path: opencode
+
+      - name: Set up Node.js for overlay
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Apply guarded Termux overlay
+        run: node Arm32-ports/ports/opencode/arm32/termux-overlay.mjs opencode
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+
+      - name: Install upstream dependencies
+        working-directory: opencode
+        run: bun install --frozen-lockfile
+
+      - name: Build Android ARM32 JavaScript bundle
+        working-directory: opencode
+        env:
+          OPENCODE_TARGET: android-arm
+        run: bun run --cwd packages/cli build:node --bundle-only --skip-install
+
+      - name: Assemble Termux test package
+        working-directory: opencode/packages/cli
+        run: |
+          mkdir -p termux-arm32-package
+          cp dist-node/opencode.mjs termux-arm32-package/opencode.mjs
+          cp -R dist-node/assets termux-arm32-package/assets
+          cat > termux-arm32-package/run-opencode <<'EOF'
+          #!/data/data/com.termux/files/usr/bin/sh
+          cd "$(dirname "$0")"
+          exec node ./opencode.mjs "$@"
+          EOF
+          chmod +x termux-arm32-package/run-opencode
+          cat > termux-arm32-package/README.txt <<'EOF'
+          OpenCode experimental native Termux ARM32 bundle
+          
+          Run in native Termux (not Debian/proot):
+            unzip opencode-termux-arm32.zip -d "$HOME/opencode-termux-arm32"
+            cd "$HOME/opencode-termux-arm32"
+            node ./opencode.mjs --help
+          
+          This is an experimental headless/CLI smoke-test build. PTY, native
+          filesystem watching, FFF and interactive TUI support are not yet enabled.
+          EOF
+          zip -qr opencode-termux-arm32.zip termux-arm32-package
+          mv opencode-termux-arm32.zip opencode-termux-arm32.zip
+
+      - name: Upload test bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-termux-arm32
+          path: opencode/packages/cli/opencode-termux-arm32.zip
+          if-no-files-found: error
+          retention-days: 14
