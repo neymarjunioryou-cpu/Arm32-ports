@@ -76,3 +76,10 @@ A read-only preflight was run directly in native Termux on an ARM32 Android user
 5. The preflight confirms the device/runtime identity only. **No OpenCode source build or runtime test has passed yet.**
 
 Next milestone: create a Termux-specific Node 24 development/test path that bypasses the Bun-only release builder, then progressively disable or replace unsupported native components. Keep the Debian ARMHF path separate.
+## First native Termux bundle attempt
+
+- Added `ports/opencode/arm32/termux-overlay.mjs`, a guarded source overlay that adds an `android-arm` bundle target, skips target-specific native assets that are not available for Android ARM32, uses Node 24 syntax targeting, and makes the Node PTY loader fail with an explicit unsupported-target message instead of crashing at import time.
+- Added `.github/workflows/opencode-termux-arm32.yml` to build the bundle on GitHub-hosted Linux with Bun, then package the JavaScript bundle and assets for direct execution by Termux Node.
+- This is an experimental headless/CLI smoke-test path. It does not implement Android PTY, interactive TUI, native FFI, or a native filesystem watcher.
+- CI run triggered by commit `d7a1a338598031e8841331b5fe5b78687f34d710`; run ID `52745322777`. Build status must be checked before distributing an artifact.
+- Do not call this a working port until the workflow succeeds and the artifact passes `node ./opencode.mjs --help` on the actual Termux device.
