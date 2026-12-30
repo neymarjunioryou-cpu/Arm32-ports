@@ -49,7 +49,7 @@ jobs:
         working-directory: opencode
         env:
           OPENCODE_TARGET: android-arm
-        run: bun run --cwd packages/cli build:node --bundle-only --skip-install
+        run: bun run --cwd packages/cli build:node --bundle-only --skip-install --skip-web-ui
 
       - name: Assemble Termux test package
         working-directory: opencode/packages/cli
