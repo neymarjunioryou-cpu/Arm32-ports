@@ -54,3 +54,25 @@ Dependency installation or TypeScript compilation alone does not count as a succ
 ## Notes
 
 The previous experimental patch was disabled with a safety guard at `ports/opencode/arm32/apply.mjs`; it must not be used to modify an OpenCode checkout. Use the read-only native Termux preflight at `ports/opencode/arm32/termux-preflight.mjs` first. The preflight is not an OpenCode runtime test. The two targets remain unverified. This assessment is based on the upstream `dev` branch inspected during initial triage; pin a commit before publishing reproducible builds.
+## Native Termux preflight result (2026-12-30)
+
+A read-only preflight was run directly in native Termux on an ARM32 Android userspace.
+
+- Node.js: 24.24.0
+- Node reports `process.platform=android`, `process.arch=arm`
+- Android ABI: `armeabi-v7a`; zygote: `zygote32`
+- Node-API: 10; module ABI: 137
+- `node:sqlite` and `node:sea` are importable; `node:ffi` is unavailable
+- Termux `git`, `rg`, `make`, `clang`, and Python are present; Bun is absent
+- Approximately 10.06 GB was available at the preflight path
+- The listed native packages were not resolvable from the preflight script's location. This only establishes that they were not installed there; it does not prove they cannot be built for Android ARM32.
+
+### Consequences
+
+1. Upstream's inspected Node target list accepts `darwin`, `linux`, and `win32`, not `android`. Its target resolver therefore needs an explicit Android/Bionic target rather than treating Termux as Linux/glibc.
+2. The upstream `build:node` script is itself launched through Bun, while Bun is absent in the tested Termux environment. The Node runtime alone is not sufficient to run the upstream build script.
+3. The current Node artifact builder pins Node `26.4.0`; the tested Termux runtime is Node `24.24.0`. We must separately establish whether the app bundle can be run on Node 24 or provide a compatible Node 26 Android ARM32 runtime. Do not attempt to download a Linux ARM32 Node binary for Termux.
+4. The upstream CLI target currently expects native PTY, watcher, FFF, and FFI packages. Termux needs Android/Bionic builds or code paths that safely avoid those dependencies.
+5. The preflight confirms the device/runtime identity only. **No OpenCode source build or runtime test has passed yet.**
+
+Next milestone: create a Termux-specific Node 24 development/test path that bypasses the Bun-only release builder, then progressively disable or replace unsupported native components. Keep the Debian ARMHF path separate.
