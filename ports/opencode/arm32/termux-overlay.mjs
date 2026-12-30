@@ -29,6 +29,14 @@ target = replaceOnce(target,
   'if (!platforms.includes(platform as (typeof platforms)[number]) || (arch !== "arm64" && arch !== "x64" && !(platform === "android" && arch === "arm"))) {',
   "allow Android ARM32")
 target = replaceOnce(target,
+  'export type NodeTarget = ReturnType<typeof nodeTarget>',
+  'export type NodeTarget = { platform: "android" | "darwin" | "linux" | "win32"; arch: "arm" | "arm64" | "x64"; nodePtyPackage?: string; nodePtyEntryAsset?: string; parcelWatcherPackage?: string; parcelWatcherAsset?: string; fffPackage?: string; fffAsset?: string; fffFfiPackage?: string; fffFfiAsset?: string; opencodePtyAsset?: string; ripgrepAsset?: string }',
+  "define cross-target metadata shape")
+target = replaceOnce(target,
+  'export function nodeTarget(platform: string, arch: string) {',
+  'export function nodeTarget(platform: string, arch: string): NodeTarget {',
+  "annotate target metadata")
+target = replaceOnce(target,
   '  const targetArch = arch as "arm64" | "x64"',
   '  const targetArch = arch as "arm64" | "x64" | "arm"\n  if (targetPlatform === "android") {\n    return { platform: targetPlatform, arch: targetArch, nodePtyPackage: undefined, nodePtyEntryAsset: undefined, parcelWatcherPackage: undefined, parcelWatcherAsset: undefined, fffPackage: undefined, fffAsset: undefined, fffFfiPackage: undefined, fffFfiAsset: undefined, opencodePtyAsset: undefined, ripgrepAsset: undefined }\n  }',
   "disable unsupported Android native packages")
