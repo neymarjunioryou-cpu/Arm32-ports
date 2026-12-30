@@ -90,3 +90,13 @@ Next milestone: create a Termux-specific Node 24 development/test path that bypa
 - First run: `52745322777` failed during app-archive creation because the Rune desktop web bundle was not built. Dependency installation and the guarded Android ARM32 overlay both completed.
 - Upstream `packages/cli/script/build-node.ts` supports `--skip-web-ui`, which creates an empty app archive for headless builds. The workflow now passes this flag (porting-repo commit `c7a4d0b509d332024d82b3285add40156e817006`).
 - Retry run: `52745858123`; status was in progress at last check. No artifact or Termux runtime success has been confirmed yet.
+
+
+## CLI packaging and validation update (2026-12-30)
+
+- The existing headless bundle was confirmed on the user's Termux device to run the CLI help/model commands, start the local server, and complete a model request through OpenRouter Free. This is real-device evidence for the headless command path, not for the interactive TUI.
+- The Android ARM32 workflow now packages an installer that places the bundle under `~/.local/opt/opencode-termux-arm32` and installs an `opencode` launcher into Termux's `$PREFIX/bin`.
+- The launcher prints a clear explanation when invoked without arguments rather than entering the unsupported OpenTUI renderer. CLI subcommands are passed through to the bundled Node program.
+- CI now smoke-tests version, help, model listing, and authenticated headless server startup before uploading the artifact.
+- The OpenTUI native renderer remains unsupported: upstream currently has no Android ARM32 native asset variant. PTY, native watcher, FFF, and FFI integrations are omitted. This package must not be described as having a working interactive TUI.
+- Current validation run: `52759662639`; check its final result and artifact before distributing this revision. The follow-up installer hardening commit may trigger a second run.
