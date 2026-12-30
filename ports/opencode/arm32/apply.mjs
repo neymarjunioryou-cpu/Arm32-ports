@@ -180,4 +180,34 @@ if (${"${JSON.stringify(input.target.arch !== "arm")}"}) process.env.OPENCODE_RI
   return source;
 });
 
+await edit("packages/core/src/pty/pty.node.ts", (source) => {
+  return replaceOnce(
+    source,
+    `const pty = createRequire(import.meta.url)(process.env.OPENCODE_NODE_PTY_PATH ?? "@lydell/node-pty") as {
+  spawn: typeof spawn
+}`,
+    `const pty = (() => {
+  try {
+    return createRequire(import.meta.url)(process.env.OPENCODE_NODE_PTY_PATH ?? "@lydell/node-pty") as {
+      spawn: typeof spawn
+    }
+  } catch {
+    return {
+      spawn() {
+        throw new Error("PTY support is unavailable in this ARM32 build; use OpenCode's server/API mode.")
+      },
+    } as unknown as { spawn: typeof spawn }
+  }
+})()`,
+    "graceful missing ARM32 PTY adapter",
+  );
+});
+
+await edit("packages/cli/package.json", (source) => {
+  const pkg = JSON.parse(source);
+  pkg.devDependencies ??= {};
+  pkg.devDependencies["@parcel/watcher-linux-arm-glibc"] = "2.5.1";
+  return JSON.stringify(pkg, null, 2) + "\\n";
+});
+
 console.log("ARM32 overlay applied. This is a Node bundle-only port; PTY/FFF and ripgrep are not embedded.");
