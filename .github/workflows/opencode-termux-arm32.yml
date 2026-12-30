@@ -65,21 +65,22 @@ jobs:
           chmod +x termux-arm32-package/run-opencode
           cat > termux-arm32-package/README.txt <<'EOF'
           OpenCode experimental native Termux ARM32 bundle
-          
-          Run in native Termux (not Debian/proot):
+
+          Extract the downloaded GitHub Actions artifact once:
             unzip opencode-termux-arm32.zip -d "$HOME/opencode-termux-arm32"
             cd "$HOME/opencode-termux-arm32"
             node ./opencode.mjs --help
-          
+
+          Run in native Termux, not Debian/proot.
+
           This is an experimental headless/CLI smoke-test build. PTY, native
           filesystem watching, FFF and interactive TUI support are not yet enabled.
           EOF
-          zip -qr opencode-termux-arm32.zip termux-arm32-package
 
       - name: Upload test bundle
         uses: actions/upload-artifact@v4
         with:
           name: opencode-termux-arm32
-          path: opencode/packages/cli/opencode-termux-arm32.zip
+          path: opencode/packages/cli/termux-arm32-package/
           if-no-files-found: error
           retention-days: 14
