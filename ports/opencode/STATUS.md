@@ -8,7 +8,7 @@
 
 ## Target
 
-Produce a reproducible OpenCode build for 32-bit ARM Linux (`armhf`) and, where feasible, Android's 32-bit userspace (`armeabi-v7a`). This is an independent compatibility port, not an official OpenCode release.
+Produce two reproducible OpenCode builds: (1) Linux ARM32 (`armhf`, glibc) and (2) native Android Termux ARM32 (`armeabi-v7a`, Bionic). These are independent compatibility targets, not an official OpenCode release.
 
 ## Initial findings
 
@@ -18,6 +18,15 @@ Produce a reproducible OpenCode build for 32-bit ARM Linux (`armhf`) and, where 
 4. The inspected dependency manifests list prebuilt native packages for x86-64 and ARM64, but no obvious ARM32 variants for several important components. These include PTY, filesystem watching, and FFI-related packages.
 5. The desktop application is a separate target. The first milestone is the CLI and headless server, not desktop packaging.
 
+## Target separation
+
+| Target | Runtime / ABI | Required validation |
+|---|---|---|
+| Debian ARM32 | Node.js on Linux `armhf`, glibc | Build and run inside 32-bit Debian; validate native addons and CLI/server |
+| Native Termux ARM32 | Termux Node.js on Android `armeabi-v7a`, Bionic | Build and run directly in Termux, outside proot; validate Bionic-compatible addons and Android filesystem/process behavior |
+
+Do not reuse Debian `.so` files in Termux. A Linux `armhf` ELF linked against glibc is not a native Termux binary. Portable JS/TS patches may be shared, but native modules and helper executables need target-specific builds or safe fallbacks.
+
 ## Main blockers
 
 - Determine whether the current CLI's Node build path can run on 32-bit ARM Node.js.
@@ -25,15 +34,17 @@ Produce a reproducible OpenCode build for 32-bit ARM Linux (`armhf`) and, where 
 - Verify terminal UI dependencies and PTY support on Linux ARM32.
 - Check SQLite, filesystem watching, image processing, compression, and FFI paths.
 - Keep Linux ARM32 and Android Termux as separate targets; Android's Bionic environment is not interchangeable with Debian/glibc `armhf`.
+- For Termux, verify Node.js ABI, N-API compatibility, Bionic linker behavior, Android process spawning, shared-storage permissions, and availability of helper tools without relying on proot.
 
 ## Milestones
 
 - [ ] Pin an upstream commit and record its source layout.
 - [ ] Build the unmodified Node-targeted CLI on 32-bit ARM Linux.
+- [ ] Run the Node-targeted CLI directly in native Termux ARM32.
 - [ ] Replace or compile unsupported native dependencies.
 - [ ] Validate `--help`, provider configuration, model listing, and a basic coding session.
 - [ ] Test the headless server independently of the TUI.
-- [ ] Add a Termux-specific compatibility layer after the Linux `armhf` baseline works.
+- [ ] Add and test a Termux-specific compatibility layer; do not assume the Debian build works on Android.
 - [ ] Publish reproducible build scripts and test results.
 
 ## Acceptance criteria
@@ -42,4 +53,4 @@ Dependency installation or TypeScript compilation alone does not count as a succ
 
 ## Notes
 
-This assessment is based on the upstream `dev` branch manifests and README inspected during initial triage. Re-check upstream before implementation because the dependency graph and build scripts can change.
+An initial experimental overlay exists at `ports/opencode/arm32/apply.mjs`. It is not yet validated against a full upstream checkout and is not a release build. The two targets remain unverified. This assessment is based on the upstream `dev` branch inspected during initial triage; pin a commit before publishing reproducible builds.
