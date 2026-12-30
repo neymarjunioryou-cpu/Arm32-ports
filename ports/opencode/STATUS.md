@@ -53,4 +53,4 @@ Dependency installation or TypeScript compilation alone does not count as a succ
 
 ## Notes
 
-An initial experimental overlay exists at `ports/opencode/arm32/apply.mjs`, but it is not safe to run yet: it assumes Linux/glibc in places that also affect native Termux, and it has not been validated against a complete upstream checkout. Use the read-only native Termux preflight at `ports/opencode/arm32/termux-preflight.mjs` first. The preflight is not an OpenCode runtime test. The two targets remain unverified. This assessment is based on the upstream `dev` branch inspected during initial triage; pin a commit before publishing reproducible builds.
+The previous experimental patch was disabled with a safety guard at `ports/opencode/arm32/apply.mjs`; it must not be used to modify an OpenCode checkout. Use the read-only native Termux preflight at `ports/opencode/arm32/termux-preflight.mjs` first. The preflight is not an OpenCode runtime test. The two targets remain unverified. This assessment is based on the upstream `dev` branch inspected during initial triage; pin a commit before publishing reproducible builds.
