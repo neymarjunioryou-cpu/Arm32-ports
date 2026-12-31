@@ -1,6 +1,6 @@
 # OpenCode ARM32 port status
 
-<badge>Completed — native Termux phone build</badge>
+**Status: COMPLETED — native Termux ARM32 phone build**
 
 ## Completion scope
 
