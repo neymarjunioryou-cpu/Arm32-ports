@@ -1,0 +1,150 @@
+name: Gemini CLI Termux ARM32
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - gemini-cli/termux-arm32
+    paths:
+      - "ports/gemini-cli/**"
+      - ".github/workflows/gemini-cli-termux-arm32.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "ports/gemini-cli/**"
+      - ".github/workflows/gemini-cli-termux-arm32.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out ARM32-ports
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Check Termux script syntax
+        run: |
+          bash -n ports/gemini-cli/arm32/install.sh
+          bash -n ports/gemini-cli/arm32/uninstall.sh
+
+      - name: Resolve current stable Gemini CLI version
+        id: upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(npm view @google/gemini-cli@latest version)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Building Termux package for @google/gemini-cli@$version"
+
+      - name: Download and adapt the official npm package
+        shell: bash
+        env:
+          GEMINI_VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/upstream" "$RUNNER_TEMP/adapted" "$RUNNER_TEMP/termux-package"
+
+          npm pack "@google/gemini-cli@$GEMINI_VERSION" --pack-destination "$RUNNER_TEMP/upstream"
+          upstream_tarball="$(find "$RUNNER_TEMP/upstream" -maxdepth 1 -type f -name '*.tgz' -print -quit)"
+          test -n "$upstream_tarball"
+
+          tar -xzf "$upstream_tarball" -C "$RUNNER_TEMP/adapted"
+          manifest="$RUNNER_TEMP/adapted/package/package.json"
+
+          node - "$manifest" <<'NODE'
+          const fs = require('node:fs');
+          const file = process.argv[2];
+          const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const removed = Object.keys(pkg.optionalDependencies || {});
+          delete pkg.optionalDependencies;
+          fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
+          console.log('Removed optional dependencies from the Termux package manifest:', removed.join(', ') || '(none)');
+          NODE
+
+          node - "$manifest" "$GEMINI_VERSION" <<'NODE'
+          const fs = require('node:fs');
+          const pkg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          if (pkg.version !== process.argv[3]) {
+            throw new Error('Unexpected package version: ' + pkg.version);
+          }
+          if (pkg.optionalDependencies && Object.keys(pkg.optionalDependencies).length) {
+            throw new Error('Optional dependencies remain in the Termux manifest.');
+          }
+          if (pkg.bin?.gemini !== 'bundle/gemini.js') {
+            throw new Error('Unexpected Gemini CLI executable entry.');
+          }
+          NODE
+
+          npm pack "$RUNNER_TEMP/adapted/package" --pack-destination "$RUNNER_TEMP/termux-package"
+          termux_tarball="$(find "$RUNNER_TEMP/termux-package" -maxdepth 1 -type f -name '*.tgz' -print -quit)"
+          test -n "$termux_tarball"
+          echo "GEMINI_TARBALL=$termux_tarball" >> "$GITHUB_ENV"
+
+      - name: Install adapted package and smoke-test
+        shell: bash
+        env:
+          GEMINI_VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          set -euo pipefail
+          test_prefix="$RUNNER_TEMP/gemini-global"
+          npm install --global --prefix "$test_prefix" --omit=optional --ignore-scripts "$GEMINI_TARBALL"
+
+          cli="$test_prefix/bin/gemini"
+          package_dir="$test_prefix/lib/node_modules/@google/gemini-cli"
+          test -x "$cli"
+          test -s "$package_dir/bundle/gemini.js"
+          node --check "$package_dir/bundle/gemini.js"
+
+          "$cli" --version | tee "$RUNNER_TEMP/gemini-version.txt"
+          grep -F "$GEMINI_VERSION" "$RUNNER_TEMP/gemini-version.txt"
+
+          "$cli" --help > "$RUNNER_TEMP/gemini-help.txt"
+          test -s "$RUNNER_TEMP/gemini-help.txt"
+
+          native_optional="$(find "$test_prefix/lib/node_modules" -type d \( -path '*/@lydell/node-pty' -o -path '*/@github/keytar' -o -name node-pty \) -print -quit)"
+          if [ -n "$native_optional" ]; then
+            echo "Unexpected optional native module installed: $native_optional" >&2
+            exit 1
+          fi
+
+      - name: Assemble Termux installer
+        shell: bash
+        env:
+          GEMINI_VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/Gemini-CLI-Termux-ARM32-Installer"
+          mkdir -p "$out"
+          cp "$GEMINI_TARBALL" "$out/gemini-cli.tgz"
+          cp ports/gemini-cli/arm32/install.sh "$out/install.sh"
+          cp ports/gemini-cli/arm32/uninstall.sh "$out/uninstall.sh"
+          cp ports/gemini-cli/arm32/TERMUX.md "$out/README.md"
+          chmod 755 "$out/install.sh" "$out/uninstall.sh"
+          {
+            echo "Package: @google/gemini-cli"
+            echo "Version: $GEMINI_VERSION"
+            echo "Source: https://github.com/google-gemini/gemini-cli"
+            echo "Target: native Android Termux ARM32 / armeabi-v7a"
+            echo "Optional dependencies: removed from the Termux package manifest"
+          } > "$out/UPSTREAM_VERSION.txt"
+          test -s "$out/gemini-cli.tgz"
+          test -s "$out/install.sh"
+          test -s "$out/uninstall.sh"
+
+      - name: Upload Termux installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gemini-CLI-Termux-ARM32-Installer
+          path: ${{ runner.temp }}/Gemini-CLI-Termux-ARM32-Installer/
+          if-no-files-found: error
+          retention-days: 30

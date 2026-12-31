@@ -2,6 +2,22 @@
 
 Making incompatible open-source projects work on 32-bit ARM devices.
 
+## Gemini CLI — Termux ARM32 package
+
+**Status: Linux CI package passed; native Android ARM32 device verification pending.**
+
+This project packages the official Gemini CLI npm distribution for native Android Termux on ARM32 devices. It is maintained separately from the OpenCode port.
+
+- **Implementation branch:** [gemini-cli/termux-arm32](https://github.com/neymarjunioryou-cpu/Arm32-ports/tree/gemini-cli/termux-arm32)
+- **Successful build and download:** [GitHub Actions run #53038918586](https://github.com/neymarjunioryou-cpu/Arm32-ports/actions/runs/53038918586) — download the `Gemini-CLI-Termux-ARM32-Installer` artifact.
+- **Termux installation guide:** [TERMUX.md](https://github.com/neymarjunioryou-cpu/Arm32-ports/blob/gemini-cli/termux-arm32/ports/gemini-cli/arm32/TERMUX.md)
+- **Port status and limitations:** [STATUS.md](https://github.com/neymarjunioryou-cpu/Arm32-ports/blob/gemini-cli/termux-arm32/ports/gemini-cli/STATUS.md)
+- **Pull request:** [#4](https://github.com/neymarjunioryou-cpu/Arm32-ports/pull/4)
+
+The CI package test passed for upstream npm version 0.74.1. The build strips optional native modules and uses Node.js 20+. The upstream child-process shell fallback is available, but PTY-dependent interactive commands are not part of this build. The CI runner is Linux, so Android Bionic ARM32 device verification is still required.
+
+**Access note:** the current npm package says its supported access is Code Assist Standard/Enterprise; free individual access moved to a different CLI. This port does not provide free model access or bypass account eligibility.
+
 ## OpenCode — Termux ARM32 phone build
 
 **Status: COMPLETE for the native Android Termux ARM32 browser-backed CLI/server package.**
