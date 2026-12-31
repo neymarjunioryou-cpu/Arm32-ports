@@ -100,3 +100,15 @@ Next milestone: create a Termux-specific Node 24 development/test path that bypa
 - CI now smoke-tests version, help, model listing, and authenticated headless server startup before uploading the artifact.
 - The OpenTUI native renderer remains unsupported: upstream currently has no Android ARM32 native asset variant. PTY, native watcher, FFF, and FFI integrations are omitted. This package must not be described as having a working interactive TUI.
 - The first expanded smoke-test run (`52759662639`) failed because its model-list assertion incorrectly expected the literal string `openrouter`; this was corrected to validate non-empty model output. The follow-up run (`52759731546`) completed successfully, including version, help, model-list, authenticated server-startup checks, package assembly, and artifact upload. Artifact ID: `18245380362`; SHA-256: `8d7c95f152a2cec438b0978db2cf043a35bf0fbb67fc91beeeeee6cca77d5a95`; expires 2027-01-13. CI runs on a Linux x64 host, so it validates the generated JS CLI bundle and server behavior, not native execution on Android ARM32 hardware.
+
+
+## Phone-first browser UI milestone (2026-12-31)
+
+- The first bundle did not include the browser client because its build explicitly used `--skip-web-ui`; serving that package could not provide the normal OpenCode UI.
+- The phone UI path now builds the upstream Rune Web app for `wasm32-unknown-unknown`, embeds its `app-archive.bin` into the Node bundle, and tests the server's static assets and pairing endpoint.
+- Added `ports/opencode/arm32/opencode-phone.sh`: the default `opencode` command starts a loopback-only server, creates a short-lived pairing link through `POST /api/pair`, and opens the link with Termux's Android URL handler. Passing CLI arguments still dispatches to the bundled OpenCode CLI.
+- Added `ports/opencode/arm32/install-phone-ui.sh` and `PHONE-UI.md` for installation and limitations.
+- Upstream Rune Web includes the session composer slash-command implementation and provider/model settings pages. This is the upstream interface, not a separately mocked front end.
+- Native OpenTUI/PTY remains unavailable on Android ARM32. The browser interface does not make those native terminal components available; shell/terminal panels requiring PTY may not work.
+- Browser runtime compatibility requires JSPI-capable WebAssembly support. The generated app must be tested in the phone's own browser.
+- GitHub Actions run `52982215958` is the first build attempt with the complete Rune Web embedded. Its current state at the time this note was added: Rune Web compilation in progress. No phone-ready artifact or Android runtime test has yet been confirmed.
