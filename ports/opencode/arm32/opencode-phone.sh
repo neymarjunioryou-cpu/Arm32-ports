@@ -84,18 +84,15 @@ if [ "$RUNNING" -eq 0 ]; then
   fi
 fi
 
-PAIR_OUTPUT="$(OPENCODE_PASSWORD="$PASS" OPENCODE_SERVER_PASSWORD="$PASS" \
-  node "$ROOT/opencode.mjs" pair --url "$SERVER_URL" 2>&1 || true)"
-PAIR_URL="$(printf '%s\n' "$PAIR_OUTPUT" | grep -Eo 'http://(127\.0\.0\.1|localhost|\[::1\]):[0-9]+/auth/connect/[A-Za-z0-9_-]+' | head -n 1 || true)"
-
-if [ -n "$PAIR_URL" ]; then
-  OPEN_URL="$PAIR_URL"
-else
-  OPEN_URL="$SERVER_URL/"
-  if [ -n "$PAIR_OUTPUT" ]; then
-    printf '%s\n' "$PAIR_OUTPUT"
-  fi
-fi
+PAIR_JSON="$(curl -fsS --max-time 10 -u "opencode:$PASS" -X POST "$SERVER_URL/api/pair" 2>&1)" || {
+  echo "Could not create a browser pairing link."
+  printf '%s\n' "$PAIR_JSON"
+  tail -n 60 "$LOG" 2>/dev/null || true
+  exit 1
+}
+PAIR_CODE="$(printf '%s' "$PAIR_JSON" | node -e 'const p=JSON.parse(require("fs").readFileSync(0,"utf8")); if (!p.code) process.exit(1); process.stdout.write(p.code)')"
+PAIR_URL="$SERVER_URL/auth/connect/$PAIR_CODE"
+OPEN_URL="$PAIR_URL"
 
 echo "OpenCode phone interface: $SERVER_URL/"
 echo "The pairing link, when opened, is single-use and expires after five minutes."
