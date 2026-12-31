@@ -2,7 +2,7 @@
 
 This project packages the official Gemini CLI npm release for native Android Termux on 32-bit ARM devices.
 
-**This is an independent compatibility package, not an official Google release or a modified Gemini CLI fork.** The CLI itself comes from the upstream npm package. The Termux installer installs that package with optional native dependencies omitted.
+**This is an independent compatibility package, not an official Google release or a modified Gemini CLI fork.** The CLI itself comes from the upstream npm package. The Termux build repacks that package after removing its optional native modules.
 
 ## Target
 
@@ -11,6 +11,10 @@ This project packages the official Gemini CLI npm release for native Android Ter
 - Runtime: Node.js 20 or newer. Termux nodejs-lts is recommended.
 - Interface: upstream Ink terminal UI.
 - Build source: the current stable @google/gemini-cli package from npm at workflow time.
+
+## Access requirements
+
+The npm package's current published readme states that Gemini CLI is for Gemini Code Assist Standard/Enterprise and Code Assist for GitHub on Google Cloud. It says free individual access and Google AI plans moved to a different CLI. Check the [current upstream package page](https://www.npmjs.com/package/@google/gemini-cli) before installing; a working ARM32 binary does not grant model access or a free quota.
 
 ## Download
 
@@ -51,7 +55,7 @@ Start Gemini from the directory you want it to work in. Review proposed file edi
 
 ## ARM32 compatibility choices
 
-The package is installed with npm's --omit=optional option. This intentionally leaves out optional native modules such as @lydell/node-pty and @github/keytar, whose platform builds are not supplied as Android ARM32 binaries by this project.
+The build removes upstream optionalDependencies from the npm package manifest before repacking it. This excludes optional native modules such as @lydell/node-pty and @github/keytar, whose platform builds are not supplied as Android ARM32 binaries by this project.
 
 The upstream shell tool documents a child_process fallback when node-pty is unavailable. Ordinary non-interactive shell commands can therefore work, but interactive terminal programs that require a PTY are not supported by this package. This is a real limitation, not a feature claim.
 
@@ -94,10 +98,10 @@ The ARM32 package omits node-pty. Commands that need a full pseudo-terminal, suc
 
 ### Authentication or model access fails
 
-Check the normal Google sign-in flow, network connectivity, account eligibility, and Google's current Gemini CLI access rules. Do not share OAuth tokens, API keys, or files from ~/.gemini in issue reports.
+Check the normal sign-in flow, network connectivity, account eligibility, and Google's current Gemini CLI access rules. Do not share OAuth tokens, API keys, or files from ~/.gemini in issue reports.
 
 ## Verification status
 
-GitHub Actions verifies the selected npm package can be installed with optional dependencies omitted, and that the CLI bundle, version command, and help command work on the CI runner.
+GitHub Actions verifies the repacked npm package can be installed without optional native modules, and that the CLI bundle, version command, and help command work on the CI runner.
 
 That CI runner is not an Android Bionic ARM32 phone. The artifact is not marked fully device-verified until it has been installed and exercised in native Termux on a real ARM32 device. Native PTY support is not included.
