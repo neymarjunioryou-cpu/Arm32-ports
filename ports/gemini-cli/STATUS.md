@@ -1,6 +1,6 @@
 # Gemini CLI ARM32 port status
 
-**Status: packaging pipeline under development; native Android ARM32 device verification pending.**
+**Status: Linux CI package passed; native Android ARM32 device verification pending.**
 
 ## Project
 
@@ -8,7 +8,11 @@ Package the official Gemini CLI npm release for native Android Termux on ARM32 d
 
 - Project path: ports/gemini-cli/arm32/
 - Implementation branch: [gemini-cli/termux-arm32](https://github.com/neymarjunioryou-cpu/Arm32-ports/tree/gemini-cli/termux-arm32)
+- Pull request: [#4](https://github.com/neymarjunioryou-cpu/Arm32-ports/pull/4)
 - Workflow: [Gemini CLI Termux ARM32](https://github.com/neymarjunioryou-cpu/Arm32-ports/actions/workflows/gemini-cli-termux-arm32.yml)
+- Successful run: [#53038918586](https://github.com/neymarjunioryou-cpu/Arm32-ports/actions/runs/53038918586)
+- Artifact: Gemini-CLI-Termux-ARM32-Installer (about 25 MB; artifact expires January 30, 2027)
+- Tested upstream npm version: 0.74.1
 - Upstream source: [google-gemini/gemini-cli](https://github.com/google-gemini/gemini-cli)
 - Upstream package: [@google/gemini-cli on npm](https://www.npmjs.com/package/@google/gemini-cli)
 
@@ -30,17 +34,19 @@ The workflow removes the npm package's optionalDependencies from a copy of the p
 | Native PTY | Not included |
 | Debian/proot | Not a target |
 
-## CI validation
+## CI result
 
-The workflow resolves the current stable npm version when it runs, downloads that exact npm package, strips optional native dependencies from the adapted package manifest, installs it on the runner, and checks:
+GitHub Actions run [53038918586](https://github.com/neymarjunioryou-cpu/Arm32-ports/actions/runs/53038918586) completed successfully. It checked Bash script syntax, resolved the stable npm package, adapted its manifest to omit optional native modules, repacked it, installed it on the runner, checked the bundled CLI JavaScript, ran gemini --version and gemini --help, checked native optional module absence, and uploaded the installer artifact.
 
-- The bundled CLI JavaScript exists and passes Node syntax checking.
-- gemini --version succeeds and matches the selected upstream version.
-- gemini --help succeeds.
-- No PTY/keyring optional native modules were installed.
-- The artifact contains the tested npm tarball and Termux scripts.
+Artifact metadata:
+- Artifact ID: 18359324084
+- Name: Gemini-CLI-Termux-ARM32-Installer
+- Size: 25,049,435 bytes
+- SHA-256: 76ce65a439daee19f536267b92fb7445608a4d54e866c5c5472ac660059c01e7
+- Created: December 31, 2026
+- Expires: January 30, 2027
 
-CI runs on GitHub-hosted Linux. This validates packaging and upstream CLI startup on the runner; it does not establish Android Bionic ARM32 compatibility or prove Google sign-in and model requests on a phone.
+CI ran on GitHub-hosted Linux. This validates packaging and upstream CLI startup on that runner; it does not establish Android Bionic ARM32 compatibility or prove Google sign-in and model requests on a phone. A native Termux test is still required before claiming device support.
 
 ## Access caveat
 
