@@ -18,12 +18,11 @@ The npm package's current published readme states that Gemini CLI is for Gemini 
 
 ## Download
 
-1. Open the [Gemini CLI Termux ARM32 workflow](https://github.com/neymarjunioryou-cpu/Arm32-ports/actions/workflows/gemini-cli-termux-arm32.yml).
-2. Open the latest successful run.
-3. Download the Gemini-CLI-Termux-ARM32-Installer artifact.
-4. Save the downloaded ZIP in Android Downloads.
+1. Open the [successful GitHub Actions build #53038918586](https://github.com/neymarjunioryou-cpu/Arm32-ports/actions/runs/53038918586).
+2. Scroll to **Artifacts** and download **Gemini-CLI-Termux-ARM32-Installer**.
+3. Save the ZIP in Android Downloads.
 
-Artifacts are temporary. To produce a fresh package, open the workflow, select branch gemini-cli/termux-arm32, and run it manually.
+The artifact is approximately 25 MB and expires on January 30, 2027. To create a fresh package after expiry, open the [workflow](https://github.com/neymarjunioryou-cpu/Arm32-ports/actions/workflows/gemini-cli-termux-arm32.yml), select branch gemini-cli/termux-arm32, and run it manually.
 
 ## Install
 
@@ -102,6 +101,4 @@ Check the normal sign-in flow, network connectivity, account eligibility, and Go
 
 ## Verification status
 
-GitHub Actions verifies the repacked npm package can be installed without optional native modules, and that the CLI bundle, version command, and help command work on the CI runner.
-
-That CI runner is not an Android Bionic ARM32 phone. The artifact is not marked fully device-verified until it has been installed and exercised in native Termux on a real ARM32 device. Native PTY support is not included.
+GitHub Actions run [53038918586](https://github.com/neymarjunioryou-cpu/Arm32-ports/actions/runs/53038918586) passed the CI package build and smoke tests. The Linux CI runner is not an Android Bionic ARM32 phone. The artifact has not yet been verified on a real Termux ARM32 device. Native PTY support is not included.
