@@ -14,9 +14,9 @@ Package the official Gemini CLI npm release for native Android Termux on ARM32 d
 
 ## Port strategy
 
-Gemini CLI is a Node.js/TypeScript monorepo. Its published npm package already contains the upstream bundled CLI and WebAssembly assets. This project packages that official npm tarball with Termux install/uninstall scripts instead of rebuilding or forking the application source.
+Gemini CLI is a Node.js/TypeScript monorepo. Its published npm package already contains the upstream bundled CLI and WebAssembly assets. This project repackages that official npm tarball with Termux install/uninstall scripts rather than rebuilding or forking the application source.
 
-The package installer uses Node.js 20+ and npm --omit=optional --ignore-scripts. Optional native dependencies are intentionally excluded. The upstream shell tool supports falling back from node-pty to child_process; PTY-dependent interactive shell commands are therefore outside this port's supported scope.
+The workflow removes the npm package's optionalDependencies from a copy of the published package manifest before repacking. The installer then installs that adapted archive with Node.js 20+ and npm --omit=optional --ignore-scripts. The upstream shell tool supports falling back from node-pty to child_process; PTY-dependent interactive shell commands are therefore outside this port's supported scope.
 
 ## Target
 
@@ -32,14 +32,19 @@ The package installer uses Node.js 20+ and npm --omit=optional --ignore-scripts.
 
 ## CI validation
 
-The workflow resolves the current stable npm version when it runs, downloads that exact npm package, installs it on the runner with optional dependencies omitted, and checks:
+The workflow resolves the current stable npm version when it runs, downloads that exact npm package, strips optional native dependencies from the adapted package manifest, installs it on the runner, and checks:
 
-- The bundled CLI JavaScript exists.
-- gemini --version succeeds.
+- The bundled CLI JavaScript exists and passes Node syntax checking.
+- gemini --version succeeds and matches the selected upstream version.
 - gemini --help succeeds.
+- No PTY/keyring optional native modules were installed.
 - The artifact contains the tested npm tarball and Termux scripts.
 
-CI runs on GitHub-hosted Linux. This validates the packaging/install strategy and upstream CLI startup on the runner; it does not establish Android Bionic ARM32 compatibility or prove the CLI's Google sign-in and model requests on a phone.
+CI runs on GitHub-hosted Linux. This validates packaging and upstream CLI startup on the runner; it does not establish Android Bionic ARM32 compatibility or prove Google sign-in and model requests on a phone.
+
+## Access caveat
+
+The current published npm package readme says this Gemini CLI package is for Gemini Code Assist Standard/Enterprise and Code Assist for GitHub on Google Cloud. It says free individual access and Google AI plans moved to a different CLI. Check the upstream package page for the latest entitlement requirements before relying on this port.
 
 ## Known limitations
 
