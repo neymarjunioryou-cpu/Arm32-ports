@@ -4,7 +4,7 @@ Making incompatible open-source projects work on 32-bit ARM devices.
 
 ## OpenCode — Termux ARM32 phone build
 
-<badge>Complete for the Termux browser-backed build</badge>
+**Status: COMPLETE — native Termux ARM32 browser-backed build**
 
 The OpenCode port now produces a native Termux **Android ARM32 / `armeabi-v7a` / Bionic** package. It includes the OpenCode Node.js CLI/server bundle and the upstream Rune Web interface, so OpenCode can be used from a phone browser.
 
