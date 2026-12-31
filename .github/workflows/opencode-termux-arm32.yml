@@ -1,4 +1,4 @@
-name: OpenCode Termux ARM32 CLI bundle
+name: OpenCode Termux ARM32 Phone UI
 
 on:
   workflow_dispatch:
@@ -7,6 +7,9 @@ on:
       - opencode/arm32-node-port
     paths:
       - "ports/opencode/arm32/termux-overlay.mjs"
+      - "ports/opencode/arm32/opencode-phone.sh"
+      - "ports/opencode/arm32/install-phone-ui.sh"
+      - "ports/opencode/arm32/PHONE-UI.md"
       - ".github/workflows/opencode-termux-arm32.yml"
 
 permissions:
@@ -15,6 +18,7 @@ permissions:
 jobs:
   bundle:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout porting repository
         uses: actions/checkout@v4
@@ -45,11 +49,105 @@ jobs:
         working-directory: opencode
         run: bun install --frozen-lockfile
 
+      - name: Install Rust toolchain for Rune Web
+        working-directory: opencode/packages/desktop
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+
+      - name: Read wasm-bindgen version
+        id: bindgen
+        working-directory: opencode/packages/desktop
+        run: |
+          version="$(grep -A1 '^name = "wasm-bindgen"
+
+      - name: Assemble Termux phone UI package
+        working-directory: opencode/packages/cli
+        run: |
+          mkdir -p termux-arm32-package
+          cp dist-node/opencode.mjs termux-arm32-package/opencode.mjs
+          cp -R dist-node/assets termux-arm32-package/assets
+          test -s termux-arm32-package/assets/app-archive.bin
+          cp "$GITHUB_WORKSPACE/Arm32-ports/ports/opencode/arm32/opencode-phone.sh" termux-arm32-package/opencode
+          cp "$GITHUB_WORKSPACE/Arm32-ports/ports/opencode/arm32/install-phone-ui.sh" termux-arm32-package/install.sh
+          cp "$GITHUB_WORKSPACE/Arm32-ports/ports/opencode/arm32/PHONE-UI.md" termux-arm32-package/README.md
+          cp termux-arm32-package/opencode termux-arm32-package/run-opencode
+          chmod 755 termux-arm32-package/opencode termux-arm32-package/run-opencode termux-arm32-package/install.sh
+
+      - name: Smoke-test bundled CLI
+        working-directory: opencode/packages/cli/termux-arm32-package
+        env:
+          OPENCODE_SERVER_PASSWORD: ci-smoke-password
+          OPENCODE_SERVER_USERNAME: opencode
+        run: |
+          set -euo pipefail
+          node ./opencode.mjs --version
+          node ./opencode.mjs --help >/tmp/opencode-help.txt
+          grep -q "run" /tmp/opencode-help.txt
+          node ./opencode.mjs models >/tmp/opencode-models.txt
+          test -s /tmp/opencode-models.txt
+          node ./opencode.mjs serve --hostname 127.0.0.1 --port 4196 >/tmp/opencode-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS -u "opencode:ci-smoke-password" http://127.0.0.1:4196/api/info >/tmp/opencode-info.json; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = "1"
+          node -e 'JSON.parse(require("fs").readFileSync("/tmp/opencode-info.json","utf8"))'
+          curl -fsS http://127.0.0.1:4196/ >/tmp/opencode-index.html
+          test -s /tmp/opencode-index.html
+          for asset in boot.js app.js app_bg.wasm; do
+            status="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:4196/$asset")"
+            test "$status" = "200"
+          done
+          curl -fsS -u "opencode:ci-smoke-password" -X POST http://127.0.0.1:4196/api/pair >/tmp/opencode-pair.json
+          node -e 'const p=JSON.parse(require("fs").readFileSync("/tmp/opencode-pair.json","utf8")); if (!p.code || p.expires_in < 1) process.exit(1)'
+          curl -fsS -u "opencode:ci-smoke-password" http://127.0.0.1:4196/api/provider >/tmp/opencode-providers.json
+          node -e 'JSON.parse(require("fs").readFileSync("/tmp/opencode-providers.json","utf8"))'
+
+      - name: Upload test bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCode-Termux-ARM32-Phone-UI
+          path: opencode/packages/cli/termux-arm32-package/
+          if-no-files-found: error
+          retention-days: 14
+ Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install wasm-bindgen CLI
+        working-directory: opencode/packages/desktop
+        env:
+          WASM_BINDGEN_VERSION: ${{ steps.bindgen.outputs.version }}
+        run: cargo install wasm-bindgen-cli --version "$WASM_BINDGEN_VERSION" --locked --force
+
+      - name: Build upstream OpenCode browser UI
+        working-directory: opencode/packages/desktop
+        shell: pwsh
+        env:
+          CARGO_INCREMENTAL: "0"
+          OPENCODE_WEB_FAST: "1"
+        run: scripts/web.ps1 -NoServe -FastRelease -Out "$env:RUNNER_TEMP/opencode-web"
+
+      - name: Verify embedded browser UI inputs
+        run: |
+          test -s "$RUNNER_TEMP/opencode-web/index.html"
+          test -s "$RUNNER_TEMP/opencode-web/boot.js"
+          test -s "$RUNNER_TEMP/opencode-web/app.js"
+          test -s "$RUNNER_TEMP/opencode-web/app_bg.wasm"
+
       - name: Build Android ARM32 JavaScript bundle
         working-directory: opencode
         env:
           OPENCODE_TARGET: android-arm
-        run: bun run --cwd packages/cli build:node --bundle-only --skip-install --skip-web-ui
+          OPENCODE_WEB_DIR: ${{ runner.temp }}/opencode-web
+        run: bun run --cwd packages/cli build:node --bundle-only --skip-install
 
       - name: Assemble Termux CLI package
         working-directory: opencode/packages/cli
