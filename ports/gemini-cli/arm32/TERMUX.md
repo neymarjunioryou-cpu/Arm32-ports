@@ -32,7 +32,7 @@ Run in native Termux:
     mkdir -p ~/gemini-cli-arm32
     unzip -o ~/storage/downloads/Gemini-CLI-Termux-ARM32-Installer.zip -d ~/gemini-cli-arm32
     cd ~/gemini-cli-arm32
-    sh install.sh
+    bash install.sh
 
 The installer checks the Termux prefix and Node.js version, then installs the bundled upstream npm tarball globally into Termux. It does not need root, proot, a PC, or a separate desktop Linux distribution.
 
@@ -61,7 +61,7 @@ The upstream Bash parser uses WebAssembly assets bundled by Gemini CLI; it does 
 
 From the extracted package directory in Termux:
 
-    sh uninstall.sh
+    bash uninstall.sh
 
 Or use npm directly:
 
